@@ -7,7 +7,7 @@ import { PurchasesController } from './purchases.controller';
 import { PurchasesService } from './purchases.service';
 import { Asset, AssetMetric } from '../database/entities';
 import { Purchase } from '../database/entities/purchase.entity';
-import { sorobanConfig } from '../tokens/config/soroban.config';
+import { sorobanConfig } from '../config/soroban.config';
 
 @Module({
   imports: [

@@ -8,9 +8,6 @@ import {
   AssetCapability,
   AssetWorkflowStep,
   AssetSpec,
-  Wallet,
-  CreditPackage,
-  WalletTransaction,
   ActivityLog,
   UserAsset,
   Tag,
@@ -18,6 +15,7 @@ import {
   DeliveryCommandEntity,
   DeliveryResultEntity,
   DeliveryOutboxEntity,
+  AuthChallenge,
 } from './entities';
 
 const env = getValidatedEnv();
@@ -36,9 +34,6 @@ export const dataSourceOptions = {
     AssetCapability,
     AssetWorkflowStep,
     AssetSpec,
-    Wallet,
-    CreditPackage,
-    WalletTransaction,
     ActivityLog,
     UserAsset,
     Tag,
@@ -46,6 +41,7 @@ export const dataSourceOptions = {
     DeliveryCommandEntity,
     DeliveryResultEntity,
     DeliveryOutboxEntity,
+    AuthChallenge,
   ],
   migrations: [__dirname + '/migrations/*{.ts,.js}'],
   synchronize: false,

@@ -7,10 +7,6 @@ import {
   AssetCapability,
   AssetWorkflowStep,
   AssetSpec,
-  Wallet,
-  CreditPackage,
-  WalletTransaction,
-  TransactionType,
   ActivityLog,
   Tag,
   AssetType,
@@ -24,9 +20,8 @@ export async function seedDatabase(dataSource: DataSource): Promise<void> {
     return;
   }
 
-  // Only seed if no credit packages exist
-  const pkgRepo = dataSource.getRepository(CreditPackage);
-  const existing = await pkgRepo.count();
+  const tagRepo = dataSource.getRepository(Tag);
+  const existing = await tagRepo.count();
   if (existing > 0) {
     logger.log('Database already seeded, skipping.');
     return;
@@ -35,53 +30,12 @@ export async function seedDatabase(dataSource: DataSource): Promise<void> {
   logger.log('Seeding database...');
 
   // --- Tags ---
-  const tagRepo = dataSource.getRepository(Tag);
   await tagRepo.save([
     { name: 'beta', slug: 'beta' },
     { name: 'stable', slug: 'stable' },
     { name: 'experimental', slug: 'experimental' },
     { name: 'deprecated', slug: 'deprecated' },
     { name: 'featured', slug: 'featured' },
-  ]);
-
-  // --- Credit Packages ---
-  await pkgRepo.save([
-    {
-      name: 'Starter',
-      slug: 'starter',
-      description: 'Perfect for individual developers and testing.',
-      icon: 'rocket_launch',
-      credits: 500,
-      price: 50,
-      originalPrice: null,
-      features: ['Standard Execution Speed', 'Basic Agent Monitoring'],
-      popular: false,
-      sortOrder: 1,
-    },
-    {
-      name: 'Pro',
-      slug: 'pro',
-      description: 'For growing agents that need consistent power.',
-      icon: 'workspace_premium',
-      credits: 2500,
-      price: 200,
-      originalPrice: 250,
-      features: ['Priority Execution', 'Advanced Analytics Suite', 'API Sandbox Access'],
-      popular: true,
-      sortOrder: 2,
-    },
-    {
-      name: 'Enterprise',
-      slug: 'enterprise',
-      description: 'Massive scale for high-volume workflows.',
-      icon: 'corporate_fare',
-      credits: 10000,
-      price: 800,
-      originalPrice: null,
-      features: ['Ultra-low Latency Node', 'Unlimited Agent Deployments', '24/7 Priority Support'],
-      popular: false,
-      sortOrder: 3,
-    },
   ]);
 
   // --- Sample Assets ---
@@ -197,24 +151,5 @@ export async function seedDatabase(dataSource: DataSource): Promise<void> {
     { event: 'Model Update', asset: 'AURA-7-RESEARCH-INTEL', status: 'Active', revenue: '--', userPublicKey: creatorPk, createdAt: new Date(now - 120 * 60000) },
   ]);
 
-  // --- Wallet for creator ---
-  const walletRepo = dataSource.getRepository(Wallet);
-  const wallet = await walletRepo.save({
-    userPublicKey: creatorPk,
-    credits: 450,
-    xlmBalance: 1240.45,
-    monthlyUsage: 67,
-    monthlyAllocation: 100,
-  });
-
-  // --- Transactions ---
-  const txRepo = dataSource.getRepository(WalletTransaction);
-  await txRepo.save([
-    { walletId: wallet.id, type: TransactionType.PURCHASE, description: 'Marketplace: Data Aggregator V2', txid: '0x82f...e31', amount: -120, createdAt: new Date('2023-10-24') },
-    { walletId: wallet.id, type: TransactionType.INCOME, description: 'Agent Revenue: Neural-Search-Bot', txid: '0x41a...b2c', amount: 45.50, createdAt: new Date('2023-10-23') },
-    { walletId: wallet.id, type: TransactionType.FEE, description: 'Network Maintenance Fee', txid: '0x111...789', amount: -0.50, createdAt: new Date('2023-10-22') },
-    { walletId: wallet.id, type: TransactionType.REFILL, description: 'Resource Refill: Starter Pack', txid: '0x902...a4e', amount: 500, createdAt: new Date('2023-10-20') },
-  ]);
-
-  logger.log(`Database seeded with ${assets.length} assets, tags, packages, and sample data.`);
+  logger.log(`Database seeded with ${assets.length} assets, tags, and sample data.`);
 }

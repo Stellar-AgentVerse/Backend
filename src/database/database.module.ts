@@ -9,9 +9,6 @@ import {
   AssetCapability,
   AssetWorkflowStep,
   AssetSpec,
-  Wallet,
-  CreditPackage,
-  WalletTransaction,
   ActivityLog,
   UserAsset,
   Tag,
@@ -19,6 +16,7 @@ import {
   DeliveryCommandEntity,
   DeliveryResultEntity,
   DeliveryOutboxEntity,
+  AuthChallenge,
 } from './entities';
 
 const entities = [
@@ -28,9 +26,6 @@ const entities = [
   AssetCapability,
   AssetWorkflowStep,
   AssetSpec,
-  Wallet,
-  CreditPackage,
-  WalletTransaction,
   ActivityLog,
   UserAsset,
   Tag,
@@ -38,6 +33,7 @@ const entities = [
   DeliveryCommandEntity,
   DeliveryResultEntity,
   DeliveryOutboxEntity,
+  AuthChallenge,
 ];
 
 @Global()

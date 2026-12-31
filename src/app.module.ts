@@ -1,17 +1,12 @@
 import { Module } from '@nestjs/common';
-import { PaymentsModule } from './payments/payments.module';
-import { TokensModule } from './tokens/tokens.module';
 import { AuthModule } from './auth/auth.module';
 import { ConfigModule } from '@nestjs/config';
 import { typeormConfig } from './database/typeorm.config';
-import { sorobanConfig } from './tokens/config/soroban.config';
+import { sorobanConfig } from './config/soroban.config';
 import { jwtConfig } from './config/jwt.config';
 import { DatabaseModule } from './database/database.module';
-import { IndexerModule } from './indexer/indexer.module';
 import { AssetsModule } from './assets/assets.module';
-import { WalletModule } from './wallet/wallet.module';
 import { MarketplaceModule } from './marketplace/marketplace.module';
-import { DashboardModule } from './dashboard/dashboard.module';
 import { PromptDeliveryModule } from './prompt-delivery/prompt-delivery.module';
 import { HealthModule } from './health/health.module';
 import { validateEnv } from './config/env.validation';
@@ -32,14 +27,9 @@ import { ThrottlerGuard, ThrottlerModule, seconds } from '@nestjs/throttler';
       },
     ]),
     DatabaseModule,
-    PaymentsModule,
-    TokensModule,
     AuthModule,
-    IndexerModule,
     AssetsModule,
-    WalletModule,
     MarketplaceModule,
-    DashboardModule,
     HealthModule,
     PromptDeliveryModule,
   ],

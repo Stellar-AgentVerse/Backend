@@ -5,7 +5,7 @@ import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
 import { HealthController } from '../src/health/health.controller';
 import { HealthService } from '../src/health/health.service';
-import { sorobanConfig } from '../src/tokens/config/soroban.config';
+import { sorobanConfig } from '../src/config/soroban.config';
 
 interface HealthBody {
   status: string;
