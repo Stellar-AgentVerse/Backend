@@ -7,7 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Repository } from 'typeorm';
-import { sorobanConfig } from '../tokens/config/soroban.config';
+import { sorobanConfig } from '../config/soroban.config';
 import { Asset, AssetType } from '../database/entities';
 import { Purchase, PurchaseStatus } from '../database/entities/purchase.entity';
 import { PurchasesService } from './purchases.service';

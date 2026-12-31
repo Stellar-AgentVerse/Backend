@@ -7,7 +7,6 @@ NestJS 11 backend for the AgentVerse Stellar platform.
 The application exposes a `/api` prefix and is organized by feature module:
 
 - `AuthModule` — JWT auth and challenge flow
-- `TokensModule` — Soroban token operations
 - `DatabaseModule` — TypeORM + PostgreSQL setup
 - `AssetsModule`, `WalletModule`, `MarketplaceModule`, `HealthModule`
 

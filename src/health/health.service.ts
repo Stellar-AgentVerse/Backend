@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import * as StellarSdk from '@stellar/stellar-sdk';
-import { sorobanConfig } from '../tokens/config/soroban.config';
+import { sorobanConfig } from '../config/soroban.config';
 
 export type DependencyStatus = 'ok' | 'error' | 'skipped';
 

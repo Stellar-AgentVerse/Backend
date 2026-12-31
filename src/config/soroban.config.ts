@@ -1,5 +1,5 @@
 import { registerAs } from '@nestjs/config';
-import { getValidatedEnv } from '../../config/env.validation';
+import { getValidatedEnv } from './env.validation';
 
 export const sorobanConfig = registerAs('soroban', () => ({
   ...getValidatedEnv().stellar,

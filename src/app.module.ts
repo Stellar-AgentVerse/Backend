@@ -1,9 +1,8 @@
 import { Module } from '@nestjs/common';
-import { TokensModule } from './tokens/tokens.module';
 import { AuthModule } from './auth/auth.module';
 import { ConfigModule } from '@nestjs/config';
 import { typeormConfig } from './database/typeorm.config';
-import { sorobanConfig } from './tokens/config/soroban.config';
+import { sorobanConfig } from './config/soroban.config';
 import { jwtConfig } from './config/jwt.config';
 import { DatabaseModule } from './database/database.module';
 import { AssetsModule } from './assets/assets.module';
@@ -29,7 +28,6 @@ import { ThrottlerGuard, ThrottlerModule, seconds } from '@nestjs/throttler';
       },
     ]),
     DatabaseModule,
-    TokensModule,
     AuthModule,
     AssetsModule,
     WalletModule,

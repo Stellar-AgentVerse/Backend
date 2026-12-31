@@ -11,7 +11,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
-import { sorobanConfig } from '../tokens/config/soroban.config';
+import { sorobanConfig } from '../config/soroban.config';
 import { Asset, AssetType } from '../database/entities';
 import { Purchase, PurchaseStatus } from '../database/entities/purchase.entity';
 import { PurchaseIntentDto } from './dto/purchase-intent.dto';

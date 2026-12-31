@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
-import { sorobanConfig } from '../tokens/config/soroban.config';
+import { sorobanConfig } from '../config/soroban.config';
 import { DependencyCheck, HealthService } from './health.service';
 
 const APPLIED_MIGRATION = 'AlignMigratedSchemaWithEntities1700000004000';
