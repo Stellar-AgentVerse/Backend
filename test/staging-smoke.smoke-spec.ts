@@ -45,7 +45,7 @@ const EXPECTED_ASSET_TYPES = [
   'ORACLE',
 ];
 
-const APPLIED_MIGRATION = 'AddAuthChallenges1700000005000';
+const APPLIED_MIGRATION = 'RemoveLegacyWalletTables1700000006000';
 
 /** ResponseInterceptor wraps every non-health payload. */
 interface Envelope<T> {
