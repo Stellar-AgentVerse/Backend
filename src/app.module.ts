@@ -6,7 +6,6 @@ import { sorobanConfig } from './config/soroban.config';
 import { jwtConfig } from './config/jwt.config';
 import { DatabaseModule } from './database/database.module';
 import { AssetsModule } from './assets/assets.module';
-import { WalletModule } from './wallet/wallet.module';
 import { MarketplaceModule } from './marketplace/marketplace.module';
 import { PromptDeliveryModule } from './prompt-delivery/prompt-delivery.module';
 import { HealthModule } from './health/health.module';
@@ -30,7 +29,6 @@ import { ThrottlerGuard, ThrottlerModule, seconds } from '@nestjs/throttler';
     DatabaseModule,
     AuthModule,
     AssetsModule,
-    WalletModule,
     MarketplaceModule,
     HealthModule,
     PromptDeliveryModule,

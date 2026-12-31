@@ -7,8 +7,6 @@ import {
   AssetCapability,
   AssetWorkflowStep,
   AssetSpec,
-  Wallet,
-  CreditPackage,
   ActivityLog,
   Tag,
   AssetType,
@@ -22,9 +20,8 @@ export async function seedDatabase(dataSource: DataSource): Promise<void> {
     return;
   }
 
-  // Only seed if no credit packages exist
-  const pkgRepo = dataSource.getRepository(CreditPackage);
-  const existing = await pkgRepo.count();
+  const tagRepo = dataSource.getRepository(Tag);
+  const existing = await tagRepo.count();
   if (existing > 0) {
     logger.log('Database already seeded, skipping.');
     return;
@@ -33,53 +30,12 @@ export async function seedDatabase(dataSource: DataSource): Promise<void> {
   logger.log('Seeding database...');
 
   // --- Tags ---
-  const tagRepo = dataSource.getRepository(Tag);
   await tagRepo.save([
     { name: 'beta', slug: 'beta' },
     { name: 'stable', slug: 'stable' },
     { name: 'experimental', slug: 'experimental' },
     { name: 'deprecated', slug: 'deprecated' },
     { name: 'featured', slug: 'featured' },
-  ]);
-
-  // --- Credit Packages ---
-  await pkgRepo.save([
-    {
-      name: 'Starter',
-      slug: 'starter',
-      description: 'Perfect for individual developers and testing.',
-      icon: 'rocket_launch',
-      credits: 500,
-      price: 50,
-      originalPrice: null,
-      features: ['Standard Execution Speed', 'Basic Agent Monitoring'],
-      popular: false,
-      sortOrder: 1,
-    },
-    {
-      name: 'Pro',
-      slug: 'pro',
-      description: 'For growing agents that need consistent power.',
-      icon: 'workspace_premium',
-      credits: 2500,
-      price: 200,
-      originalPrice: 250,
-      features: ['Priority Execution', 'Advanced Analytics Suite', 'API Sandbox Access'],
-      popular: true,
-      sortOrder: 2,
-    },
-    {
-      name: 'Enterprise',
-      slug: 'enterprise',
-      description: 'Massive scale for high-volume workflows.',
-      icon: 'corporate_fare',
-      credits: 10000,
-      price: 800,
-      originalPrice: null,
-      features: ['Ultra-low Latency Node', 'Unlimited Agent Deployments', '24/7 Priority Support'],
-      popular: false,
-      sortOrder: 3,
-    },
   ]);
 
   // --- Sample Assets ---
@@ -195,18 +151,5 @@ export async function seedDatabase(dataSource: DataSource): Promise<void> {
     { event: 'Model Update', asset: 'AURA-7-RESEARCH-INTEL', status: 'Active', revenue: '--', userPublicKey: creatorPk, createdAt: new Date(now - 120 * 60000) },
   ]);
 
-  // --- Wallet for creator ---
-  // No xlmBalance and no wallet transactions are seeded. Both were fabricated:
-  // nothing reads a real Stellar balance, and the transaction fixtures carried
-  // txids shaped like on-chain hashes ('0x82f...e31') for movements that never
-  // happened. A development fixture must not manufacture money either.
-  const walletRepo = dataSource.getRepository(Wallet);
-  await walletRepo.save({
-    userPublicKey: creatorPk,
-    credits: 450,
-    monthlyUsage: 67,
-    monthlyAllocation: 100,
-  });
-
-  logger.log(`Database seeded with ${assets.length} assets, tags, packages, and sample data.`);
+  logger.log(`Database seeded with ${assets.length} assets, tags, and sample data.`);
 }

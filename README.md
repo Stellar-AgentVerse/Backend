@@ -8,7 +8,7 @@ The application exposes a `/api` prefix and is organized by feature module:
 
 - `AuthModule` — JWT auth and challenge flow
 - `DatabaseModule` — TypeORM + PostgreSQL setup
-- `AssetsModule`, `WalletModule`, `MarketplaceModule`, `HealthModule`
+- `AssetsModule`, `MarketplaceModule`, `HealthModule`
 
 Shared bootstrap lives in `src/config/setup.ts` and includes validation, Helmet, and CORS.
 Environment validation is centralized in `src/config/env.validation.ts`.
@@ -88,43 +88,6 @@ In a real deployment the application refuses to start if:
 
 It also stops applying development defaults: `DB_SYNCHRONIZE` defaults to `false`,
 `CORS_ORIGINS` may not be `*`, and Swagger stays off unless `SWAGGER_ENABLED=true`.
-
-## Wallet and credits
-
-`/api/wallet/balance`, `/api/wallet/transactions` and `/api/wallet/purchase` require a
-bearer token and derive the wallet **only** from the authenticated principal. There is no
-request parameter that names a wallet, so one user cannot read or mutate another's by
-changing a query string. Unauthenticated requests return `401`.
-
-`/api/wallet/packages` is public — a signed-out client needs it to render the pricing page
-— and returns catalogue data only.
-
-Two things the API deliberately does **not** claim:
-
-- **On-chain balance.** Nothing reads a verified Stellar balance, so `balance.onChain` is
-  `{ status: "UNAVAILABLE", reason: "STELLAR_BALANCE_NOT_INTEGRATED", xlmBalance: null,
-  xlmUsdEstimate: null, asOf: null }`. Returning `0` would be a false claim about
-  someone's money; omitting the fields would leave a client rendering `undefined` with
-  no way to say why.
-- **Transaction hashes.** `WalletTransactionDto.ledgerReference` is populated only when the
-  stored value is a real Stellar transaction hash (64 lowercase hex characters), and is
-  `null` otherwise. Historic rows hold seeded and simulated identifiers that are never
-  presented as on-chain activity.
-
-Note that nothing writes `wallet_transactions` any more — the simulated purchase was its
-only writer, and the seed fixtures are gone — so `GET /api/wallet/transactions` returns an
-empty list on a fresh database. That is the honest state: there is no real money activity
-to report. `ledgerReference` exists so that a future settlement path has somewhere to put
-a verified hash without another response-shape change.
-
-`GET /api/wallet/balance` does not create a wallet row. A caller with no row sees
-`credits: 0` and the same `monthlyAllocation` default a created row would have carried,
-so a read never writes.
-
-**Credit package purchase is disabled** until the Market V1 economy ADR settles the
-settlement asset and payout policy. Clients must read `purchase.supported` from
-`GET /api/wallet/packages` and hide the action; posting anyway returns `501` whose
-`message` is the stable reason code `CREDIT_PURCHASE_NOT_AVAILABLE`.
 
 ## Environment variables
 
