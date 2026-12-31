@@ -6,7 +6,6 @@ import { typeormConfig } from './database/typeorm.config';
 import { sorobanConfig } from './tokens/config/soroban.config';
 import { jwtConfig } from './config/jwt.config';
 import { DatabaseModule } from './database/database.module';
-import { IndexerModule } from './indexer/indexer.module';
 import { AssetsModule } from './assets/assets.module';
 import { WalletModule } from './wallet/wallet.module';
 import { MarketplaceModule } from './marketplace/marketplace.module';
@@ -32,7 +31,6 @@ import { ThrottlerGuard, ThrottlerModule, seconds } from '@nestjs/throttler';
     DatabaseModule,
     TokensModule,
     AuthModule,
-    IndexerModule,
     AssetsModule,
     WalletModule,
     MarketplaceModule,
