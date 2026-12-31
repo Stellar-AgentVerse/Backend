@@ -343,7 +343,9 @@ describe('PurchasesService', () => {
         expiresAt: new Date(Date.now() - 60 * 1000),
       } as Purchase;
 
-      purchaseRepo.findOne.mockResolvedValue(expiredPurchase);
+      purchaseRepo.findOne
+        .mockResolvedValueOnce(expiredPurchase)
+        .mockResolvedValueOnce(null);
 
       await expect(
         service.confirm(purchaseId, txHash, buyerKey),
