@@ -27,7 +27,7 @@ function readNodeEnv(env: NodeJS.ProcessEnv): string {
  *
  * Deliberately exact and case-sensitive: `Development` and `DEV` are not
  * recognised, because guessing at an operator's intent is how a staging box
- * ends up serving simulated balances.
+ * ends up serving demo assets.
  */
 export function isSimulationAllowed(
   env: NodeJS.ProcessEnv = process.env,
