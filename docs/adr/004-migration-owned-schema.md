@@ -31,7 +31,7 @@ Migrations are the only mechanism that builds the deployed schema.
   migrations name them explicitly while TypeORM derives hashed names, and neither
   affects a deployment running with `synchronize: false`. Two gaps are known and
   recorded in the spec rather than implied away: an entity absent from that array
-  is invisible to the guard, as `token_transactions` is today, and
+  is invisible to the guard, and
   `purchases."transactionHash"` is deliberately left wider than the entity.
 
 ## Consequences

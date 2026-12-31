@@ -43,7 +43,7 @@ async function bootstrap() {
   await app.listen(process.env.PORT ?? 3000);
 }
 
-// validateEnv throws for a deployment that is configured to simulate payments
+// validateEnv throws for a deployment that is configured to seed demo data
 // or is missing a JWT signing key. Exit explicitly rather than relying on
 // Node's default unhandled-rejection behaviour, so the refusal to boot is
 // visible in logs and in the process exit code.
