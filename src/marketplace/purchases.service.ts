@@ -6,8 +6,10 @@ import {
   BadRequestException,
   NotFoundException,
   ConflictException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import * as StellarSdk from '@stellar/stellar-sdk';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
@@ -16,6 +18,11 @@ import { Asset, AssetType } from '../database/entities';
 import { Purchase, PurchaseStatus } from '../database/entities/purchase.entity';
 import { PurchaseIntentDto } from './dto/purchase-intent.dto';
 import { PurchaseAccessDto } from './dto/purchase-access.dto';
+
+type TransactionCheck =
+  | { status: 'valid'; settledAt: Date }
+  | { status: 'invalid' }
+  | { status: 'not_found' };
 
 @Injectable()
 export class PurchasesService implements OnModuleInit {
@@ -162,11 +169,6 @@ export class PurchasesService implements OnModuleInit {
     if (purchase.buyerPublicKey !== buyerPublicKey) {
       throw new UnauthorizedException('Purchase does not belong to this user');
     }
-    if (new Date() > purchase.expiresAt) {
-      purchase.status = PurchaseStatus.EXPIRED;
-      await this.purchaseRepo.save(purchase);
-      throw new BadRequestException('Purchase intent has expired');
-    }
 
     const duplicateHash = await this.purchaseRepo.findOne({
       where: { transactionHash },
@@ -175,16 +177,30 @@ export class PurchasesService implements OnModuleInit {
       throw new ConflictException('Transaction hash has already been used');
     }
 
-    const isValid = await this.verifyTransaction(
+    const check = await this.verifyTransaction(
       transactionHash,
       buyerPublicKey,
       purchase.contractId,
       purchase.assetId,
       purchase.networkPassphrase,
     );
-    if (!isValid) {
+
+    // The payment must settle before the deadline, but may be confirmed later.
+    const settledAt = check.status === 'valid' ? check.settledAt : new Date();
+    if (settledAt > purchase.expiresAt) {
+      purchase.status = PurchaseStatus.EXPIRED;
+      await this.purchaseRepo.save(purchase);
+      throw new BadRequestException('Purchase intent has expired');
+    }
+    if (check.status === 'not_found') {
+      throw new ServiceUnavailableException(
+        'Transaction is not visible on the network yet; try again',
+      );
+    }
+    if (check.status === 'invalid') {
+      // Do not store the hash: it may belong to another buyer's payment, and
+      // the unique index would stop that buyer from confirming it.
       purchase.status = PurchaseStatus.FAILED;
-      purchase.transactionHash = transactionHash;
       await this.purchaseRepo.save(purchase);
       throw new BadRequestException('Transaction verification failed');
     }
@@ -237,7 +253,6 @@ export class PurchasesService implements OnModuleInit {
       return `AAAAAgAAAAB...mock-unsigned-xdr-for-buy_prompt-${promptId.slice(0, 8)}...`;
     }
 
-    const StellarSdk = await import('@stellar/stellar-sdk');
     const rpc = new StellarSdk.rpc.Server(this.sorobanConfig.rpcUrl);
     const account = await rpc.getAccount(buyerPublicKey);
 
@@ -261,96 +276,113 @@ export class PurchasesService implements OnModuleInit {
     return assembled.toEnvelope().toXDR('base64');
   }
 
+  /**
+   * Checks a payment against the purchase. Throws when the network cannot be
+   * reached, because that says nothing about whether the buyer paid.
+   */
   private async verifyTransaction(
     transactionHash: string,
     expectedBuyer: string,
     expectedContractId: string,
     expectedPromptId: string,
     expectedNetworkPassphrase: string,
-  ): Promise<boolean> {
+  ): Promise<TransactionCheck> {
     if (this.MOCK_MODE) {
       this.logger.log(
         `Mock verifying tx ${transactionHash} for buyer ${expectedBuyer}`,
       );
-      return true;
+      return { status: 'valid', settledAt: new Date() };
+    }
+
+    let response: StellarSdk.rpc.Api.GetTransactionResponse;
+    try {
+      const rpc = new StellarSdk.rpc.Server(this.sorobanConfig.rpcUrl);
+      response = await rpc.getTransaction(transactionHash);
+    } catch (err) {
+      this.logger.error(
+        `Transaction lookup failed for ${transactionHash}: ${(err as Error).message}`,
+      );
+      throw new ServiceUnavailableException(
+        'Transaction could not be checked right now; try again',
+      );
+    }
+
+    if (response.status === StellarSdk.rpc.Api.GetTransactionStatus.NOT_FOUND) {
+      return { status: 'not_found' };
+    }
+    if (response.status !== StellarSdk.rpc.Api.GetTransactionStatus.SUCCESS) {
+      this.logger.warn(
+        `Transaction ${transactionHash} status: ${response.status}`,
+      );
+      return { status: 'invalid' };
     }
 
     try {
-      const StellarSdk = await import('@stellar/stellar-sdk');
-      const rpc = new StellarSdk.rpc.Server(this.sorobanConfig.rpcUrl);
-      const txResponse = await rpc.getTransaction(transactionHash);
-
-      if (txResponse.status !== 'SUCCESS') {
-        this.logger.warn(
-          `Transaction ${transactionHash} status: ${txResponse.status}`,
-        );
-        return false;
-      }
-
-      if (!txResponse.envelopeXdr) {
-        this.logger.warn(`Transaction ${transactionHash} has no envelope XDR`);
-        return false;
-      }
-
-      const tx = new StellarSdk.Transaction(
-        txResponse.envelopeXdr,
-        expectedNetworkPassphrase,
+      const mismatch = this.findPaymentMismatch(
+        new StellarSdk.Transaction(
+          response.envelopeXdr,
+          expectedNetworkPassphrase,
+        ),
+        expectedBuyer,
+        expectedContractId,
+        expectedPromptId,
       );
-
-      if (tx.source !== expectedBuyer) {
-        this.logger.warn(
-          `Transaction source ${tx.source} does not match expected buyer ${expectedBuyer}`,
-        );
-        return false;
+      if (mismatch) {
+        this.logger.warn(`Transaction ${transactionHash}: ${mismatch}`);
+        return { status: 'invalid' };
       }
-
-      const op = tx.operations[0];
-      if (!op || (op as any).type !== 'invokeHostFunction') {
-        this.logger.warn(`Transaction operation is not a contract invocation`);
-        return false;
-      }
-
-      const invoke = (op as any).func?._value;
-      if (!invoke || invoke.functionName?.toString() !== 'buy_prompt') {
-        this.logger.warn(
-          `Transaction does not invoke the buy_prompt entrypoint`,
-        );
-        return false;
-      }
-
-      const StellarSdkAny = StellarSdk as any;
-      const expectedContract = Buffer.from(
-        StellarSdkAny.StrKey.decodeContract(expectedContractId),
-      );
-      const actualContract = Buffer.from(invoke.contractAddress.contractId());
-      if (!actualContract.equals(expectedContract)) {
-        this.logger.warn(`Transaction contract does not match purchase intent`);
-        return false;
-      }
-
-      const args = invoke.args ?? [];
-      if (args.length !== 2) {
-        this.logger.warn(`buy_prompt invocation has invalid arguments`);
-        return false;
-      }
-
-      const actualBuyer = StellarSdkAny.scValToNative(args[0]);
-      const actualPromptId = StellarSdkAny.scValToNative(args[1]);
-      if (
-        actualBuyer !== expectedBuyer ||
-        actualPromptId !== expectedPromptId
-      ) {
-        this.logger.warn(`Transaction arguments do not match purchase intent`);
-        return false;
-      }
-
-      return true;
     } catch (err) {
-      this.logger.error(
-        `Transaction verification failed: ${(err as Error).message}`,
+      this.logger.warn(
+        `Transaction ${transactionHash} is not a readable payment: ${(err as Error).message}`,
       );
-      return false;
+      return { status: 'invalid' };
     }
+
+    return {
+      status: 'valid',
+      settledAt: new Date(Number(response.createdAt) * 1000),
+    };
+  }
+
+  /** Returns why the transaction does not pay for this purchase, or null. */
+  private findPaymentMismatch(
+    tx: StellarSdk.Transaction,
+    expectedBuyer: string,
+    expectedContractId: string,
+    expectedPromptId: string,
+  ): string | null {
+    if (tx.source !== expectedBuyer) return 'source is not the buyer';
+
+    const op = tx.operations[0];
+    if (
+      op?.type !== 'invokeHostFunction' ||
+      op.func.switch() !==
+        StellarSdk.xdr.HostFunctionType.hostFunctionTypeInvokeContract()
+    ) {
+      return 'operation is not a contract invocation';
+    }
+
+    const invocation = op.func.invokeContract();
+    if (invocation.functionName().toString() !== 'buy_prompt') {
+      return 'function is not buy_prompt';
+    }
+
+    const contractId = StellarSdk.Address.fromScAddress(
+      invocation.contractAddress(),
+    ).toString();
+    if (contractId !== expectedContractId) {
+      return 'contract does not match the purchase';
+    }
+
+    const args = invocation.args();
+    if (
+      args.length !== 2 ||
+      StellarSdk.scValToNative(args[0]) !== expectedBuyer ||
+      StellarSdk.scValToNative(args[1]) !== expectedPromptId
+    ) {
+      return 'arguments do not match the purchase';
+    }
+    return null;
   }
 
   private async toIntentDto(
