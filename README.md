@@ -7,7 +7,6 @@ NestJS 11 backend for the AgentVerse Stellar platform.
 The application exposes a `/api` prefix and is organized by feature module:
 
 - `AuthModule` — JWT auth and challenge flow
-- `PaymentsModule` — payment adapters and orchestration
 - `TokensModule` — Soroban token operations
 - `DatabaseModule` — TypeORM + PostgreSQL setup
 - `AssetsModule`, `WalletModule`, `MarketplaceModule`, `DashboardModule`, `IndexerModule`, `HealthModule`
@@ -76,7 +75,7 @@ Docs use bearer auth and stay disabled in production unless `SWAGGER_ENABLED=tru
 ## Deployment mode
 
 `NODE_ENV` is an **allowlist**, not a production check. Development fallbacks — the
-`dev-secret` JWT signing key, database seeding, and the simulated payment adapters —
+`dev-secret` JWT signing key and database seeding —
 apply only when `NODE_ENV` is exactly `development` or `test`.
 
 Every other value, including `staging`, `prod`, `Production`, a typo, or leaving it
@@ -85,10 +84,8 @@ unset, is treated as a real deployment and fails closed. See `src/config/deploym
 In a real deployment the application refuses to start if:
 
 - `JWT_SECRET` is missing — wallet identity is derived from the JWT, so the published
-  `dev-secret` fallback would let anyone mint a token for any wallet; or
-- any of `PAYMENT_SIMULATION_ENABLED`, `MOCK_PAYMENT_ENABLED`, `MOCK_PAYMENT_FAIL` or
-  `DB_SEED_ON_STARTUP` is enabled. The seed writes demo assets and a 450-credit
-  wallet, which is fabricated state of the same kind as a fabricated payment.
+  `dev-secret` fallback would let anyone mint a token for any wallet, or
+- `DB_SEED_ON_STARTUP` is enabled.
 
 It also stops applying development defaults: `DB_SYNCHRONIZE` defaults to `false`,
 `CORS_ORIGINS` may not be `*`, and Swagger stays off unless `SWAGGER_ENABLED=true`.
@@ -130,26 +127,6 @@ settlement asset and payout policy. Clients must read `purchase.supported` from
 `GET /api/wallet/packages` and hide the action; posting anyway returns `501` whose
 `message` is the stable reason code `CREDIT_PURCHASE_NOT_AVAILABLE`.
 
-## Payments
-
-No payment adapter has a real provider integration — neither the Stripe nor the PayPal SDK
-is a dependency, and no adapter reaches the network. All of them fabricate their results,
-so they run only when payment simulation is explicitly enabled, which is possible only in
-`development` and `test`. Elsewhere they refuse without inventing an identifier, and
-`GET /api/payments/providers` returns an empty list.
-
-Every simulated result carries `metadata.simulated === true`. Identifiers the backend
-invents are additionally prefixed `simulated_`; `verifyTransaction` echoes back the
-identifier it was given, so that one is not prefixed.
-
-`POST /api/payments`, `POST /api/payments/refund` and `GET /api/payments/verify/:id`
-require a bearer token. `GET /api/payments/providers` is public so a client can probe
-capability without one.
-
-`MockPaymentAdapter` is registered as a provider but is not in `PaymentsService`'s adapter
-registry, so no route reaches it today; `MOCK_PAYMENT_ENABLED` and `MOCK_PAYMENT_FAIL`
-configure it for direct use and are gated at boot like the other simulation flags.
-
 ## Environment variables
 
 | Variable | Default | Purpose |
@@ -166,12 +143,6 @@ configure it for direct use and are gated at boot like the other simulation flag
 | `DB_SEED_ON_STARTUP` | `true` in `development`/`test` | Seed sample data at boot; rejected at boot elsewhere |
 | `JWT_SECRET` | `dev-secret` in `development`/`test`; **required** elsewhere | JWT signing secret |
 | `JWT_EXPIRES_IN` | `24h` | JWT token lifetime |
-| `PAYMENT_SIMULATION_ENABLED` | `false` | Lets the payment adapters fabricate results; rejected outside `development`/`test` |
-| `MOCK_PAYMENT_ENABLED` | `false` | Enables the mock adapter; rejected outside `development`/`test` |
-| `MOCK_PAYMENT_FAIL` | `false` | Makes the mock adapter fail; rejected outside `development`/`test` |
-| `STRIPE_API_KEY` | empty | Simulated Stripe adapter credential (no real integration) |
-| `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` | empty | Simulated PayPal adapter credentials (no real integration) |
-| `PAYPAL_ENV` | `sandbox` | Reported in simulated PayPal metadata |
 | `STELLAR_NETWORK` | `testnet` | Stellar network name |
 | `STELLAR_RPC_URL` | `https://soroban-testnet.stellar.org` | Soroban RPC endpoint |
 | `STELLAR_NETWORK_PASSPHRASE` | `Test SDF Network ; September 2015` | Stellar network passphrase |

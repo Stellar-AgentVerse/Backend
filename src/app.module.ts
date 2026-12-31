@@ -1,12 +1,10 @@
 import { Module } from '@nestjs/common';
-import { PaymentsModule } from './payments/payments.module';
 import { TokensModule } from './tokens/tokens.module';
 import { AuthModule } from './auth/auth.module';
 import { ConfigModule } from '@nestjs/config';
 import { typeormConfig } from './database/typeorm.config';
 import { sorobanConfig } from './tokens/config/soroban.config';
 import { jwtConfig } from './config/jwt.config';
-import { paymentsConfig } from './config/payments.config';
 import { DatabaseModule } from './database/database.module';
 import { IndexerModule } from './indexer/indexer.module';
 import { AssetsModule } from './assets/assets.module';
@@ -23,7 +21,7 @@ import { ThrottlerGuard, ThrottlerModule, seconds } from '@nestjs/throttler';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [typeormConfig, sorobanConfig, jwtConfig, paymentsConfig],
+      load: [typeormConfig, sorobanConfig, jwtConfig],
       validate: validateEnv,
     }),
     ThrottlerModule.forRoot([
@@ -33,7 +31,6 @@ import { ThrottlerGuard, ThrottlerModule, seconds } from '@nestjs/throttler';
       },
     ]),
     DatabaseModule,
-    PaymentsModule,
     TokensModule,
     AuthModule,
     IndexerModule,

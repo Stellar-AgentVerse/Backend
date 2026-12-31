@@ -95,7 +95,7 @@ describe('validateEnv', () => {
     ).toThrow('JWT_SECRET is required in production');
   });
 
-  describe('simulated payments fail closed', () => {
+  describe('database seeding fails closed', () => {
     const PRODUCTION_ENV = {
       NODE_ENV: 'production',
       JWT_SECRET: 'a-real-secret',
@@ -117,70 +117,10 @@ describe('validateEnv', () => {
       AWS_KMS_KEY_ID: 'kms-key',
     };
 
-    it.each([
-      'MOCK_PAYMENT_ENABLED',
-      'MOCK_PAYMENT_FAIL',
-      'PAYMENT_SIMULATION_ENABLED',
-    ])('refuses to boot production with %s enabled', (flag) => {
-      expect(() => validateEnv({ ...PRODUCTION_ENV, [flag]: 'true' })).toThrow(
-        `${flag} must be disabled when NODE_ENV is "production"`,
-      );
-    });
-
-    it.each([
-      'MOCK_PAYMENT_ENABLED',
-      'MOCK_PAYMENT_FAIL',
-      'PAYMENT_SIMULATION_ENABLED',
-    ])('refuses to boot staging with %s enabled', (flag) => {
-      expect(() =>
-        validateEnv({
-          NODE_ENV: 'staging',
-          JWT_SECRET: 'a-real-secret',
-          [flag]: 'true',
-        }),
-      ).toThrow(`${flag} must be disabled when NODE_ENV is "staging"`);
-    });
-
-    it('refuses to boot an unset NODE_ENV with simulation enabled', () => {
-      expect(() =>
-        validateEnv({
-          JWT_SECRET: 'a-real-secret',
-          MOCK_PAYMENT_ENABLED: 'true',
-        }),
-      ).toThrow(
-        'MOCK_PAYMENT_ENABLED must be disabled when NODE_ENV is "unset"',
-      );
-    });
-
-    it('boots production when no simulation flag is set', () => {
+    it('disables seeding by default in production', () => {
       const env = validateEnv(PRODUCTION_ENV);
 
-      expect(env.payments.simulationEnabled).toBe(false);
       expect(env.db.seedOnStartup).toBe(false);
-    });
-
-    it('never reports simulation as enabled outside development and test', () => {
-      // The flag is rejected above, so the only way to reach validation with a
-      // truthy value in staging is a future caller bypassing the guard. The
-      // computed value stays false regardless.
-      expect(
-        validateEnv({ ...HARDENED_STAGING_ENV }).payments
-          .simulationEnabled,
-      ).toBe(false);
-    });
-
-    it('allows simulation in development and test', () => {
-      expect(
-        validateEnv({ NODE_ENV: 'development', MOCK_PAYMENT_ENABLED: 'true' })
-          .payments.simulationEnabled,
-      ).toBe(true);
-
-      resetValidatedEnvCache();
-
-      expect(
-        validateEnv({ NODE_ENV: 'test', PAYMENT_SIMULATION_ENABLED: 'true' })
-          .payments.simulationEnabled,
-      ).toBe(true);
     });
 
     it('disables database seeding for any environment that is not development or test', () => {

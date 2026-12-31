@@ -58,9 +58,7 @@ jobs:
         run: npm test
 
       # The jest config in package.json sets rootDir to "src", so `npm test`
-      # never picks up anything under test/. Without this step the wallet
-      # authorization and payment fail-closed integration tests would not run
-      # in CI at all.
+      # never picks up anything under test/. This step runs the integration tests.
       - name: E2E test
         run: npm run test:e2e
 

@@ -7,18 +7,7 @@ import {
 
 let validatedEnvCache: AppEnv | null = null;
 
-/**
- * Flags that put fabricated state into the running system: a payment adapter
- * reporting success without a settlement, or the seed writing demo assets and
- * credits. A deployment that is not explicitly development or test must not
- * boot with any of them enabled.
- */
 const SIMULATION_FLAGS = [
-  'PAYMENT_SIMULATION_ENABLED',
-  'MOCK_PAYMENT_ENABLED',
-  'MOCK_PAYMENT_FAIL',
-  // The seed writes demo assets and a 450-credit wallet. That is fabricated
-  // state, so it belongs to the same gate as fabricated payments.
   'DB_SEED_ON_STARTUP',
 ] as const;
 
@@ -128,7 +117,7 @@ function ensureSimulationIsDisabled(env: NodeJS.ProcessEnv) {
     if (parseBoolean(env[key], false, key)) {
       throw new Error(
         `${key} must be disabled when NODE_ENV is "${describeEnvironment(env)}". ` +
-          `Fabricated payments and seed data are only permitted when NODE_ENV ` +
+          `Seed data is only permitted when NODE_ENV ` +
           `is one of: ${SIMULATION_ALLOWED_ENVIRONMENTS.join(', ')}.`,
       );
     }
@@ -239,23 +228,6 @@ export function validateEnv(env: NodeJS.ProcessEnv): AppEnv {
     aws: {
       region: env.AWS_REGION ?? DEV_DEFAULTS.aws.region,
       keyId: env.AWS_KMS_KEY_ID,
-    },
-    payments: {
-      // Guaranteed false outside development/test by ensureSimulationIsDisabled
-      // above; recomputed here so consumers read one validated value rather
-      // than three raw environment variables.
-      simulationEnabled:
-        simulationAllowed &&
-        (parseBoolean(
-          env.PAYMENT_SIMULATION_ENABLED,
-          DEV_DEFAULTS.payments.simulationEnabled,
-          'PAYMENT_SIMULATION_ENABLED',
-        ) ||
-          parseBoolean(
-            env.MOCK_PAYMENT_ENABLED,
-            DEV_DEFAULTS.payments.simulationEnabled,
-            'MOCK_PAYMENT_ENABLED',
-          )),
     },
   };
 

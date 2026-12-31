@@ -22,9 +22,6 @@ describe('Environment fail-closed boot (e2e)', () => {
   const KEYS = [
     'NODE_ENV',
     'JWT_SECRET',
-    'PAYMENT_SIMULATION_ENABLED',
-    'MOCK_PAYMENT_ENABLED',
-    'MOCK_PAYMENT_FAIL',
     'DB_SEED_ON_STARTUP',
     'DB_HOST',
     'DB_PORT',
@@ -90,9 +87,6 @@ describe('Environment fail-closed boot (e2e)', () => {
   });
 
   it.each([
-    'PAYMENT_SIMULATION_ENABLED',
-    'MOCK_PAYMENT_ENABLED',
-    'MOCK_PAYMENT_FAIL',
     'DB_SEED_ON_STARTUP',
   ])(
     'refuses to build the config module in staging with %s enabled',

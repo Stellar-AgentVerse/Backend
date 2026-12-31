@@ -4,15 +4,15 @@
  * Every other environment gate in this repository compared `NODE_ENV` against
  * the literal `'production'`. That is a denylist of exactly one string, so
  * `NODE_ENV=staging` — or `prod`, or `Production`, or a typo, or unset —
- * silently received development behaviour: the `dev-secret` JWT fallback,
- * database seeding, and the simulated payment adapters.
+ * silently received development behaviour: the `dev-secret` JWT fallback and
+ * database seeding.
  *
  * This is an allowlist instead. Only environments that are explicitly known to
  * be non-deployments relax; everything else, including anything unrecognised,
  * is treated as a real deployment and fails closed.
  */
 
-/** The only environments in which simulated money and dev fallbacks are allowed. */
+/** The only environments in which seeding and dev fallbacks are allowed. */
 export const SIMULATION_ALLOWED_ENVIRONMENTS = ['development', 'test'] as const;
 
 export type SimulationAllowedEnvironment =
