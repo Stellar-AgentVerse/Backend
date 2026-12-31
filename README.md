@@ -9,7 +9,7 @@ The application exposes a `/api` prefix and is organized by feature module:
 - `AuthModule` — JWT auth and challenge flow
 - `TokensModule` — Soroban token operations
 - `DatabaseModule` — TypeORM + PostgreSQL setup
-- `AssetsModule`, `WalletModule`, `MarketplaceModule`, `DashboardModule`, `IndexerModule`, `HealthModule`
+- `AssetsModule`, `WalletModule`, `MarketplaceModule`, `IndexerModule`, `HealthModule`
 
 Shared bootstrap lives in `src/config/setup.ts` and includes validation, Helmet, and CORS.
 Environment validation is centralized in `src/config/env.validation.ts`.
